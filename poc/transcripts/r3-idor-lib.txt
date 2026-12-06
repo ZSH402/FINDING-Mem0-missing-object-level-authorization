@@ -1,0 +1,31 @@
+Failed to load spaCy lemma model: spaCy is not installed. Install it with: pip install mem0ai[nlp]
+Failed to load spaCy full model: spaCy is not installed. Install it with: pip install mem0ai[nlp]
+=== public library signatures: no principal/owner argument exists ===
+get(self, memory_id)
+update(self, memory_id, text: str | None = None, metadata: Dict[str, Any] | None = None, expiration_date: Any = <object object at 0x7f0c84f81560>, data: str | None = None)
+delete(self, memory_id)
+
+=== direct library calls on rows whose payload user_id == 'victim' ===
+
+Memory.get('lib-victim-get') -> {"id": "lib-victim-get", "memory": "LIB_VICTIM_GET: secret", "hash": null, "metadata": null, "score": null, "created_at": "2026-01-01T00:00:00+00:00", "updated_at": null, "user_id": "victim"}
+Memory.update('lib-victim-upd') -> {"message": "Memory updated successfully!"}
+  row after update -> {"data": "LIB_TAMPERED_BY_LIBRARY", "user_id": "victim", "created_at": "2026-01-01T00:00:00+00:00", "injected_by": "library-caller", "hash": "d2cff2d4d48c237597de290973a6bbbd", "text_lemmatized": "LIB_TAMPERED_BY_LIBRARY", "updated_at": "2026-12-06T06:34:53.344507+00:00"}
+Memory.delete('lib-victim-del') -> {"message": "Memory deleted successfully!"}
+  still present? -> False
+
+=== store calls the library made (no scope predicate anywhere) ===
+["get", "lib-victim-get"]
+["get", "lib-victim-upd"]
+["update", "lib-victim-upd", {"data": "LIB_TAMPERED_BY_LIBRARY", "user_id": "victim", "created_at": "2026-01-01T00:00:00+00:00", "injected_by": "library-caller", "hash": "d2cff2d4d48c237597de290973a6bbbd", "text_lemmatized": "LIB_TAMPERED_BY_LIBRARY", "updated_at": "2026-12-06T06:34:53.344507+00:00"}]
+["get", "lib-victim-del"]
+["delete", "lib-victim-del"]
+
+=== _update_memory / _delete_memory source: where is the ownership check? ===
+
+_update_memory: lines mentioning user_id/owner/auth/scope -> [
+  "session_filters = {k: new_metadata[k] for k in (\"user_id\", \"agent_id\", \"run_id\") if new_metadata.get(k)}"
+]
+
+_delete_memory: lines mentioning user_id/owner/auth/scope -> [
+  "session_filters = {k: payload[k] for k in (\"user_id\", \"agent_id\", \"run_id\") if payload.get(k)}"
+]

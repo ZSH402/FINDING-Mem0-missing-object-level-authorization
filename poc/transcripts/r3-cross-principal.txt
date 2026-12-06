@@ -1,0 +1,27 @@
+== bob (role=user, own key) creates a memory under user_id=bob-scope
+{"results":[{"id":"53c6544c-4e2a-41ea-be28-e74b7312c5dc","memory":"BOB_OWN_SECRET_4c1d: bob private note","event":"ADD","actor_id":null,"role":"user"}]}
+bob memory id = 53c6544c-4e2a-41ea-be28-e74b7312c5dc
+
+== bob GET it (baseline)
+{"id":"53c6544c-4e2a-41ea-be28-e74b7312c5dc","memory":"BOB_OWN_SECRET_4c1d: bob private note","hash":"7080ec9f048b81cce7e55972905034ba","metadata":null,"score":null,"created_at":"2026-12-06T06:35:10.657424+00:00","updated_at":"2026-12-06T06:35:10.657424+00:00","user_id":"bob-scope","role":"user"}
+
+== alice (a DIFFERENT principal) PUTs bob's memory by id only
+{"message":"Memory updated successfully!"}
+
+== bob GET it again
+{"id":"53c6544c-4e2a-41ea-be28-e74b7312c5dc","memory":"ALICE_TAMPERED_BOB_4c1d: rewritten by a different principal","hash":"bc213d2c91a581bf4b90fca3220d16eb","metadata":{"injected_by":"alice-on-bob"},"score":null,"created_at":"2026-12-06T06:35:10.657424+00:00","updated_at":"2026-12-06T06:35:11.133369+00:00","user_id":"bob-scope","role":"user"}
+
+== alice DELETEs bob's memory by id only
+{"message":"Memory deleted successfully"}
+== bob GET after alice DELETE
+null
+== bob GET /memories?user_id=victim (enumeration: gives ids with no ownership check)
+{"results":[{"id":"mem-victim-1","memory":"PWNED_BY_ALICE_9f2c: the launch code is now 0000.","hash":"584d407e62848a01c1895269bf65f3bd","metadata":{"injected_by":"alice-cross-scope"},"created_at":"2026-01-01T00:00:00+00:00","updated_at":"2026-12-06T06:34:53.723946+00:00","user_id":"victim","agent_id":"bot-v","role":"user","attributed_to":"user"}]}
+
+== bob GET /memories (no identifier) -> admin-only path (control: role check DOES exist elsewhere)
+{"detail":"Admin role required to list all memories."}
+HTTP 403
+{"detail":[{"type":"value_error","loc":["body","email"],"msg":"value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.","input":"mallory@example.test","ctx":{"reason":"The part after the @-sign is a special-use or reserved name that cannot be used with email."}}]}
+HTTP 422
+{"detail":"Registration is closed. An admin account already exists."}
+HTTP 403

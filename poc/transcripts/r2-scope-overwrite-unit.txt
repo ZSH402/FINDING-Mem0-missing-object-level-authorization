@@ -1,0 +1,42 @@
+Failed to load spaCy lemma model: spaCy is not installed. Install it with: pip install mem0ai[nlp]
+Failed to load spaCy full model: spaCy is not installed. Install it with: pip install mem0ai[nlp]
+== A exploit: AND after top-level user_id
+   filters in        : {"user_id": "attacker", "AND": [{"user_id": "victim"}]}
+   store.search recv : {"user_id": "victim"}
+   keyword_search recv: {"user_id": "victim"}
+   results           : ['mem-victim']
+   victim rows       : 1
+
+== B control: top-level user_id only
+   filters in        : {"user_id": "attacker"}
+   store.search recv : {"user_id": "attacker"}
+   keyword_search recv: {"user_id": "attacker"}
+   results           : ['mem-attacker']
+   victim rows       : 0
+
+== A2 exploit: AND replaces scope with an operator (user_id != attacker)
+   filters in        : {"user_id": "attacker", "AND": [{"user_id": {"ne": "attacker"}}]}
+   store.search recv : null
+   keyword_search recv: null
+   results           : []
+   victim rows       : 0
+   ERROR before store: AttributeError: 'dict' object has no attribute 'encode'
+
+== C control: same two conditions, AND placed first
+   filters in        : {"AND": [{"user_id": "victim"}], "user_id": "attacker"}
+   store.search recv : {"user_id": "attacker"}
+   keyword_search recv: {"user_id": "attacker"}
+   results           : ['mem-attacker']
+   victim rows       : 0
+
+== D control: AND on a non-identity key
+   filters in        : {"user_id": "attacker", "AND": [{"agent_id": "bot-v"}]}
+   store.search recv : {"user_id": "attacker", "agent_id": "bot-v"}
+   keyword_search recv: {"user_id": "attacker", "agent_id": "bot-v"}
+   results           : []
+   victim rows       : 0
+
+pgvector SQL for the overwritten filter: ['payload->>%s = %s'] params= ['user_id', 'victim']
+pgvector SQL for the operator variant: ['payload->>%s != %s'] params= ['user_id', 'attacker']
+
+JSON_RESULT={"A exploit: AND after top-level user_id": {"all_store_calls": [["search", {"user_id": "victim"}], ["keyword_search", {"user_id": "victim"}]], "error_before_store": null, "result_ids": ["mem-victim"], "sent_to_store": {"user_id": "victim"}, "victim_rows_returned": 1}, "A2 exploit: AND replaces scope with an operator (user_id != attacker)": {"all_store_calls": [], "error_before_store": "AttributeError: 'dict' object has no attribute 'encode'", "result_ids": [], "sent_to_store": null, "victim_rows_returned": 0}, "B control: top-level user_id only": {"all_store_calls": [["search", {"user_id": "attacker"}], ["keyword_search", {"user_id": "attacker"}]], "error_before_store": null, "result_ids": ["mem-attacker"], "sent_to_store": {"user_id": "attacker"}, "victim_rows_returned": 0}, "C control: same two conditions, AND placed first": {"all_store_calls": [["search", {"user_id": "attacker"}], ["keyword_search", {"user_id": "attacker"}]], "error_before_store": null, "result_ids": ["mem-attacker"], "sent_to_store": {"user_id": "attacker"}, "victim_rows_returned": 0}, "D control: AND on a non-identity key": {"all_store_calls": [["search", {"agent_id": "bot-v", "user_id": "attacker"}], ["keyword_search", {"agent_id": "bot-v", "user_id": "attacker"}]], "error_before_store": null, "result_ids": [], "sent_to_store": {"agent_id": "bot-v", "user_id": "attacker"}, "victim_rows_returned": 0}, "pgvector_sql": {"conditions": ["payload->>%s = %s"], "params": ["user_id", "victim"]}, "pgvector_sql_ne": {"conditions": ["payload->>%s != %s"], "params": ["user_id", "attacker"]}}
